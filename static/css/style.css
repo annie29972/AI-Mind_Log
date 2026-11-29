@@ -1,0 +1,406 @@
+:root {
+    /* 통합 디자인 토큰 (소프트 아이보리 & 차분한 세이지·웜 옐로우 팔레트) */
+    --bg-color: #FAF8F5;
+    --card-bg: #FFFFFF;
+    --card-sub-bg: #F5F3EE;
+
+    --primary: #6B8E7E;
+    --primary-hover: #567567;
+    --primary-light: #E9F0EC;
+
+    --accent: #5E8271;
+    --accent-hover: #4B6B5C;
+    --accent-light: #EDF3EF;
+    --highlight-yellow: #F2C94C;
+    --highlight-yellow-light: #FEF9E7;
+
+    --danger: #D96B6B;
+    --danger-hover: #C25858;
+    --danger-light: #FDF0F0;
+
+    --text-main: #2C302E;
+    --text-sub: #5C635F;
+    --text-muted: #8C928E;
+    --border-color: #E8E3DC;
+
+    /* 하위 호환 별칭 변수 (기존 페이지 호환 100% 유지) */
+    --primary-color: var(--primary);
+    --main-color: var(--primary);
+    --main-light: var(--primary-light);
+    --border: var(--border-color);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.02em;
+    margin: 0;
+    padding: 32px 20px 60px;
+    display: flex;
+    justify-content: center;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+}
+
+.container {
+    width: 100%;
+    max-width: 980px;
+}
+
+/* 상단 헤더 및 네비게이션 */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+    padding: 0 0 18px 0;
+    background-color: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 0;
+    box-shadow: none;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 1.4rem;
+}
+
+header h1 a {
+    color: var(--primary-hover);
+    text-decoration: none;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* 상단 네비게이션 기본 및 현재 위치(active) 강조 스타일 */
+nav a {
+    color: var(--text-sub);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.94rem;
+    padding: 8px 14px;
+    border-radius: 12px;
+    transition: all 0.18s ease;
+}
+
+nav a:hover {
+    color: var(--primary-hover);
+    background-color: var(--primary-light);
+}
+
+nav a.active {
+    color: #FFFFFF;
+    background-color: var(--primary);
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(107, 142, 126, 0.25);
+}
+
+.user-badge {
+    background-color: var(--highlight-yellow-light);
+    color: #7D6214;
+    border: 1px solid #F6E3A1;
+    font-weight: 700;
+}
+
+nav a.user-badge:hover {
+    background-color: #FCF2CE;
+    color: #5E490D;
+}
+
+nav a.user-badge.active {
+    background-color: var(--primary);
+    color: #FFFFFF;
+    border-color: var(--primary);
+}
+
+nav a.logout-link,
+.logout-link {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+nav a.logout-link:hover {
+    background-color: var(--danger-light);
+    color: var(--danger);
+}
+
+/* 플래시 알림 메시지 */
+.flash-box {
+    background-color: var(--highlight-yellow-light);
+    color: #73570C;
+    padding: 14px 18px;
+    border-radius: 14px;
+    margin-bottom: 22px;
+    border: 1px solid #F3DC96;
+    font-weight: 600;
+    font-size: 0.95rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+}
+
+/* 공통 카드 레이아웃 */
+.card {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: none;
+    border: 1px solid var(--border-color);
+    margin-bottom: 24px;
+}
+
+.card h2 {
+    margin-top: 0;
+    margin-bottom: 24px;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+/* 공통 폼 요소 */
+.form-group {
+    margin-bottom: 22px;
+}
+
+.form-group label,
+.form-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.form-control,
+.form-input,
+.form-group input[type="text"],
+.form-group input[type="password"],
+.form-group input[type="date"],
+.form-group input[type="file"],
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 0.96rem;
+    background-color: #FDFCFB;
+    color: var(--text-main);
+    transition: all 0.2s ease;
+}
+
+.form-control:focus,
+.form-input:focus,
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    background-color: #FFFFFF;
+    box-shadow: 0 0 0 4px var(--primary-light);
+}
+
+textarea.form-control,
+.form-group textarea {
+    resize: vertical;
+    min-height: 150px;
+    line-height: 1.75;
+}
+
+/* 공통 버튼 (기존 width: 100% 레이아웃 유지) */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 14px 20px;
+    background-color: var(--primary);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.btn:hover {
+    background-color: var(--primary-hover);
+    transform: translateY(-1px);
+}
+
+.btn:active {
+    transform: scale(0.98);
+}
+
+.btn-accent {
+    background-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(94, 130, 113, 0.22);
+}
+
+.btn-accent:hover {
+    background-color: var(--accent-hover);
+}
+
+.btn-secondary {
+    background-color: var(--card-sub-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+    background-color: #EAE5DC;
+}
+
+.btn-danger {
+    background-color: var(--danger-light);
+    color: var(--danger);
+    border: 1px solid #F3C4C4;
+}
+
+.btn-danger:hover {
+    background-color: var(--danger);
+    color: #FFFFFF;
+}
+
+/* 활동 태그 버튼 (write.html, edit.html 공용) */
+.tag-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.tag-btn {
+    background-color: #FFFFFF;
+    border: 1.5px solid var(--border-color);
+    color: var(--text-sub);
+    font-family: inherit;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    transition: all 0.18s ease;
+}
+
+.tag-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary-hover);
+    background-color: var(--primary-light);
+}
+
+.tag-btn.active {
+    background-color: var(--primary);
+    color: #FFFFFF;
+    border-color: var(--primary);
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(107, 142, 126, 0.22);
+}
+
+/* 이모지 선택 라디오 그룹 */
+.emoji-group {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+}
+
+.emoji-option {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.emoji-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 6px;
+    border: 1.5px solid transparent;
+    border-radius: 14px;
+    background-color: var(--card-sub-bg);
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-sub);
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.emoji-label:hover {
+    background-color: var(--card-sub-bg);
+    transform: translateY(-2px);
+}
+
+.emoji-option:checked + .emoji-label {
+    background-color: var(--highlight-yellow-light);
+    border-color: var(--highlight-yellow);
+    color: #5C470A;
+    font-weight: 800;
+}
+
+.emoji-icon {
+    font-size: 1.65rem;
+    line-height: 1;
+    transition: transform 0.18s ease;
+}
+
+.emoji-option:checked + .emoji-label .emoji-icon {
+    transform: scale(1.15);
+}
+
+/* 배지 스타일 */
+.pill-badge {
+    display: inline-block;
+    background-color: var(--primary-light);
+    color: var(--primary-hover);
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 20px;
+}
+
+/* 통계 및 감정 색상 매핑 (statistics.html 공용) */
+.bg-기쁨 { background-color: #D4EDCA !important; color: #264D1E !important; font-weight: 700; }
+.bg-행복 { background-color: #FFF0A6 !important; color: #665008 !important; font-weight: 700; }
+.bg-평온 { background-color: #EFE6D8 !important; color: #4A3F32 !important; font-weight: 700; }
+.bg-슬픔 { background-color: #CFE8FC !important; color: #1B496E !important; font-weight: 700; }
+.bg-화남 { background-color: #FFD1D5 !important; color: #7A232B !important; font-weight: 700; }
+.bg-지침 { background-color: #E7D6F5 !important; color: #4E2A6E !important; font-weight: 700; }
+
+@media (max-width: 768px) {
+    body {
+        padding: 18px 14px 40px;
+    }
+    header {
+        padding: 14px 16px;
+        border-radius: 16px;
+    }
+    .card {
+        padding: 22px 18px;
+        border-radius: 18px;
+    }
+    .emoji-group {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}

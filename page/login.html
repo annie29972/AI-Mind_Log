@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .landing-login-wrapper {
+        max-width: 860px;
+        margin: 28px auto;
+        padding: 0 16px;
+    }
+
+    /* 상단 서비스 소개 영역 */
+    .intro-section {
+        text-align: center;
+        margin-bottom: 28px;
+    }
+
+    .intro-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--text-main, #2f2c28);
+        margin: 0 0 10px 0;
+        letter-spacing: -0.02em;
+    }
+
+    .intro-subtitle {
+        font-size: 0.98rem;
+        color: var(--text-sub, #6e6961);
+        line-height: 1.6;
+        margin: 0 auto 24px auto;
+        max-width: 540px;
+    }
+
+    /* 핵심 기능 3단 요약 카드 */
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        text-align: left;
+    }
+
+    .feature-item {
+        padding: 18px 20px;
+        border-radius: 14px;
+        border: none;
+    }
+
+    .feature-item.pastel-peach {
+        background-color: #fbf3ec;
+    }
+
+    .feature-item.pastel-sage {
+        background-color: #eff5f0;
+    }
+
+    .feature-item.pastel-lavender {
+        background-color: #f3f0f8;
+    }
+
+    .feature-icon {
+        font-size: 1.35rem;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .feature-item h3 {
+        font-size: 0.96rem;
+        font-weight: 700;
+        margin: 0 0 6px 0;
+        color: var(--text-main, #2f2c28);
+    }
+
+    .feature-item p {
+        font-size: 0.84rem;
+        color: var(--text-sub, #6e6961);
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    /* 하단 로그인 카드 영역 */
+    .login-card-box {
+        max-width: 440px;
+        margin: 0 auto;
+    }
+
+    @media (max-width: 720px) {
+        .feature-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* 상단바에서 첫 번째 요소(로고/타이틀)를 제외한 우측 메뉴 영역 숨기기 */
+    header > *:not(:first-child),
+    nav > *:not(:first-child),
+    .navbar > *:not(:first-child),
+    .header > *:not(:first-child) {
+        display: none !important;
+    }
+</style>
+
+<div class="landing-login-wrapper">
+    <!-- 1. 상단 서비스 소개 및 핵심 기능 요약 -->
+    <section class="intro-section">
+        <h1 class="intro-title">오늘의 마음을 기록하고, AI의 따뜻한 위로를 받아보세요</h1>
+
+        <div class="feature-grid">
+            <div class="feature-item pastel-peach">
+                <h3>간편한 감정·사진 기록</h3>
+                <p>오늘의 기분 이모지와 소중한 일상 사진을 함께 남겨 나만의 아카이브를 채워요.</p>
+            </div>
+            <div class="feature-item pastel-sage">
+                <h3>AI 감정 분석 & 회고</h3>
+                <p>일기 속 감정을 섬세하게 읽어 따뜻한 위로 코멘트와 회고 편지를 전해드려요.</p>
+            </div>
+            <div class="feature-item pastel-lavender">
+                <h3>한눈에 보는 감정 통계</h3>
+                <p>월간 감정 캘린더와 차트로 나의 마음 변화와 행복했던 순간을 돌아볼 수 있어요.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. 하단 로그인 폼 -->
+    <div class="card login-card-box">
+        <h2 style="text-align: center; margin-bottom: 20px;">로그인</h2>
+        <form action="{{ url_for('login') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label>아이디</label>
+                <input type="text" name="username" class="form-control" placeholder="아이디를 입력하세요" required>
+            </div>
+            <div class="form-group">
+                <label>비밀번호</label>
+                <input type="password" name="password" class="form-control" placeholder="비밀번호를 입력하세요" required>
+            </div>
+            <button type="submit" class="btn" style="width: 100%; margin-top: 8px;">로그인</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

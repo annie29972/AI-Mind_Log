@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="max-width: 680px; margin: 20px auto; display: flex; flex-direction: column; gap: 24px;">
+
+    <!-- 내 정보 & 데이터 백업 -->
+    <div class="card">
+        <h2 style="color: var(--primary); margin-top: 0;">📦 데이터 백업 및 내보내기</h2>
+        <p style="color: var(--text-sub); font-size: 14px; line-height: 1.6;">
+            <strong>{{ user.nickname }}</strong>님 (아이디: <code>{{ user.username }}</code>)이 지금까지 기록한
+            총 <strong>{{ diary_count }}편</strong>의 소중한 일기와 AI 분석 결과를 파일로 안전하게 소장하세요.
+        </p>
+
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px;">
+            <a href="{{ url_for('export_data', fmt='txt') }}" class="btn" style="flex: 1; text-align: center; text-decoration: none;">
+                📄 텍스트(.txt)로 내려받기
+            </a>
+            <a href="{{ url_for('export_data', fmt='json') }}" class="btn btn-secondary" style="flex: 1; text-align: center; text-decoration: none;">
+                🗂️ JSON 원본(.json)으로 내려받기
+            </a>
+        </div>
+    </div>
+
+    <!-- 비밀번호 변경 -->
+    <div class="card">
+        <h2 style="color: var(--text-main); margin-top: 0;">🔒 비밀번호 변경</h2>
+        <form action="{{ url_for('change_password') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="current_password">현재 비밀번호</label>
+                <input type="password" id="current_password" name="current_password" required>
+            </div>
+            <div class="form-group">
+                <label for="new_password">새 비밀번호 (영문+숫자 조합 8자 이상)</label>
+                <input type="password" id="new_password" name="new_password" required>
+            </div>
+            <div class="form-group">
+                <label for="confirm_password">새 비밀번호 확인</label>
+                <input type="password" id="confirm_password" name="confirm_password" required>
+            </div>
+
+            <button type="submit" class="btn" style="width: 100%; margin-top: 8px;">비밀번호 변경하기</button>
+        </form>
+    </div>
+
+    <!-- 회원 탈퇴 -->
+    <div class="card" style="border: 1px solid #f5c2c7; background-color: #fff8f8;">
+        <h2 style="color: #b02a37; margin-top: 0;">⚠️ 회원 탈퇴</h2>
+        <p style="color: #842029; font-size: 14px; line-height: 1.5;">
+            탈퇴 시 작성하신 <strong>모든 일기 기록과 첨부 사진이 즉시 영구 삭제</strong>되며 복구할 수 없습니다.
+            탈퇴 전 위에서 일기 백업 파일을 먼저 다운로드하시는 것을 권장합니다.
+        </p>
+
+        <form action="{{ url_for('delete_account') }}" method="POST"
+              onsubmit="return confirm('정말로 탈퇴하시겠습니까? 모든 일기와 사진이 영구적으로 삭제됩니다.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="delete_password" style="color: #842029;">본인 확인을 위해 비밀번호를 입력해 주세요</label>
+                <input type="password" id="delete_password" name="delete_password" required>
+            </div>
+
+            <button type="submit" class="btn" style="width: 100%; background-color: #dc3545; border: none;">
+                계정 및 모든 데이터 영구 삭제
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

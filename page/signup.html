@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 480px; margin: 20px auto;">
+    <h2>회원가입</h2>
+    <form action="{{ url_for('signup') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label>아이디</label>
+            <input type="text" name="username" class="form-control" placeholder="사용할 아이디 (4자 이상)" minlength="4" required>
+        </div>
+        <div class="form-group">
+            <label>비밀번호</label>
+            <input type="password" name="password" class="form-control" placeholder="영문과 숫자를 포함하여 8자 이상" minlength="8" required>
+        </div>
+        <div class="form-group">
+            <label>닉네임</label>
+            <input type="text" name="nickname" class="form-control" placeholder="다이어리에서 사용할 이름" required>
+        </div>
+        <button type="submit" class="btn">가입하기</button>
+    </form>
+    <div style="text-align: center; margin-top: 20px;">
+        <a href="{{ url_for('login') }}" style="color: var(--text-sub); text-decoration: none;">이미 계정이 있으신가요? 로그인</a>
+    </div>
+</div>
+{% endblock %}

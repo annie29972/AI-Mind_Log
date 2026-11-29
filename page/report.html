@@ -1,0 +1,411 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .report-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 24px;
+        margin-top: 24px;
+    }
+    .insight-box {
+        background-color: var(--bg-color);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 22px;
+    }
+    .review-card {
+        background-color: var(--card-sub-bg);
+        border: 1.5px solid var(--primary);
+        border-radius: 18px;
+        padding: 26px;
+        margin-top: 28px;
+    }
+    .review-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .review-btn-group {
+        display: flex;
+        gap: 8px;
+    }
+    .review-btn {
+        padding: 8px 16px;
+        border-radius: 20px;
+        border: 1px solid var(--primary);
+        background-color: #FFFFFF;
+        color: var(--primary);
+        font-weight: 700;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .review-btn:hover, .review-btn.active {
+        background-color: var(--primary);
+        color: #FFFFFF;
+    }
+    .review-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+    .review-letter-body {
+        background-color: #FFFFFF;
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 22px;
+        white-space: pre-line;
+        line-height: 1.85;
+        font-size: 1rem;
+        color: var(--text-main);
+    }
+</style>
+
+<div class="card">
+    <h2 style="border-bottom: 2px solid var(--text-main); padding-bottom: 12px; margin-bottom: 20px;">📊 나의 감정 & 활동 종합 리포트</h2>
+    
+    {% if labels %}
+    <!-- AI 주간/월간 마음 회고 편지 섹션 -->
+    <div class="review-card">
+        <div class="review-header">
+            <div>
+                <h3 style="margin: 0 0 4px; color: var(--primary); font-size: 1.15rem;">💌 AI 마음 결산 편지</h3>
+                <span style="font-size: 0.9rem; color: var(--text-sub);">기간을 선택하면 AI가 그동안의 일기를 읽고 따뜻한 회고 편지를 써드려요.</span>
+            </div>
+            <div class="review-btn-group">
+                <button type="button" class="review-btn" onclick="loadPeriodReview('weekly', this)">주간 편지 받기</button>
+                <button type="button" class="review-btn" onclick="loadPeriodReview('monthly', this)">월간 편지 받기</button>
+            </div>
+        </div>
+        <div id="reviewResultBox" class="review-letter-body" style="color: var(--text-sub);">
+            위 버튼을 눌러 나만을 위한 AI 마음 회고 편지를 받아보세요.
+        </div>
+        <div id="reviewSaveBar" style="display: none; justify-content: flex-end; margin-top: 12px;">
+            <button type="button" id="saveLetterBtn" class="review-btn" onclick="saveCurrentReview()"
+                    style="background-color: var(--accent); border-color: var(--accent); color: #FFFFFF;">
+                📥 편지함에 저장하기
+            </button>
+        </div>
+
+        <!-- 저장된 편지 보관함 -->
+        <div style="margin-top: 24px; padding-top: 20px; border-top: 1px dashed var(--border-color);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h4 style="margin: 0; color: var(--text-main); font-size: 1rem;">
+                    📬 저장된 마음 편지함 (<span id="savedReviewCount">{{ saved_reviews|length if saved_reviews else 0 }}</span>통)
+                </h4>
+            </div>
+
+            <div id="savedReviewsList" style="display: flex; flex-direction: column; gap: 10px;">
+                {% if saved_reviews %}
+                    {% for rev in saved_reviews %}
+                    <details class="saved-letter-item" id="review-item-{{ rev.review_id }}"
+                             style="background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 16px;">
+                        <summary style="cursor: pointer; font-weight: 700; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; list-style: none;">
+                            <span>
+                                <span style="background: var(--accent-light); color: var(--accent); padding: 2px 8px; border-radius: 8px; font-size: 0.8rem; margin-right: 6px;">
+                                    {{ '월간' if rev.range_type == 'monthly' else '주간' }}
+                                </span>
+                                {{ rev.period_label }} 마음 편지
+                                <span style="font-weight: 400; font-size: 0.85rem; color: var(--text-muted); margin-left: 6px;">
+                                    ({{ rev.created_at }} 저장 · 일기 {{ rev.diary_count }}편 기반)
+                                </span>
+                            </span>
+                            <span style="font-size: 0.85rem; color: var(--primary);">펼쳐보기 ▾</span>
+                        </summary>
+                        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 0.95rem; color: var(--text-main);">
+                            <div style="white-space: pre-line; line-height: 1.8;">{{ rev.content }}</div>
+                            <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+                                <button type="button" data-review-id="{{ rev.review_id }}" onclick="deleteSavedReview(this.dataset.reviewId)"
+                                        style="display: inline-flex; align-items: center; gap: 4px; width: auto; background: none; border: 1px solid #e0a8a8; color: #c94a4a; border-radius: 8px; padding: 5px 10px; font-size: 0.82rem; line-height: 1.2; cursor: pointer;">
+                                    🗑️ 편지 삭제
+                                </button>
+                            </div>
+                        </div>
+                    </details>
+                    {% endfor %}
+                {% else %}
+                    <div id="emptySavedMsg" style="text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 14px 0;">
+                        아직 저장된 편지가 없습니다. AI 마음 편지를 받은 뒤 저장해 보세요!
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="report-grid">
+        <!-- 좌측: 전체 감정 분포 도넛 차트 -->
+        <div class="insight-box" style="display: flex; flex-direction: column; align-items: center;">
+            <h4 style="margin-top: 0; color: var(--primary); width: 100%;">🎨 전체 감정 분포</h4>
+            <div style="position: relative; width: 100%; max-width: 280px; margin: 10px 0 20px;">
+                <canvas id="emotionChart"></canvas>
+            </div>
+            <ul style="list-style: none; padding: 0; margin: 0; width: 100%;">
+                {% for i in range(labels|length) %}
+                <li style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border-color);">
+                    <span style="font-weight: 600;">{{ labels[i] }}</span>
+                    <span>{{ counts[i] }}회</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- 우측: 활동 태그 × 감정 상관관계 인사이트 -->
+        <div class="insight-box">
+            <h4 style="margin-top: 0; color: var(--primary);">🏷️ 활동과 감정의 연결고리</h4>
+            
+            {% if activity_summary %}
+                {% if happy_top3 %}
+                <div style="background-color: #FFFFFF; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                    <div style="font-size: 0.88rem; font-weight: 700; color: var(--accent); margin-bottom: 6px;">✨ 나를 기쁘고 행복하게 만든 활동</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                        {% for tag, cnt in happy_top3 %}
+                            <span class="pill-badge" style="background-color: var(--accent-light); color: var(--accent);">#{{ tag }} ({{ cnt }}회)</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if tired_top %}
+                <div style="background-color: #FFFFFF; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 18px;">
+                    <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-sub); margin-bottom: 6px;">🌿 에너지 충전이 필요했던 활동</div>
+                    <span class="pill-badge">#{{ tired_top[0] }} ({{ tired_top[1] }}회)</span>
+                </div>
+                {% endif %}
+
+                <div style="font-size: 0.9rem; font-weight: 700; margin-bottom: 8px; color: var(--text-main);">활동별 대표 감정 비율</div>
+                <ul style="list-style: none; padding: 0; margin: 0;">
+                    {% for item in activity_summary %}
+                    <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--border-color);">
+                        <div>
+                            <strong style="color: var(--text-main);">#{{ item.tag }}</strong>
+                            <span style="font-size: 0.82rem; color: var(--text-muted); margin-left: 4px;">(총 {{ item.total }}회)</span>
+                        </div>
+                        <span class="pill-badge">{{ item.top_emoji }} {{ item.top_emotion }} {{ item.ratio }}%</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">
+                    아직 활동 태그가 기록된 일기가 없습니다.<br>
+                    일기를 작성하거나 수정할 때 <strong>활동 태그</strong>를 선택해 보시면, 어떤 활동이 내 기분에 영향을 주는지 분석해 드려요!
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // 전체 감정 분포 도넛 차트 초기화 (감정 캘린더 CSS 클래스 색상과 동기화)
+        const chartCanvas = document.getElementById('emotionChart');
+        if (chartCanvas) {
+            const chartLabels = JSON.parse('{{ labels | tojson | safe }}');
+            const chartCounts = JSON.parse('{{ counts | tojson | safe }}');
+
+            // style.css에 정의된 .bg-기쁨, .bg-행복 등의 실제 배경색 추출
+            function getEmotionCssColor(emotionName) {
+                const tempEl = document.createElement('span');
+                tempEl.className = `bg-${emotionName}`;
+                tempEl.style.display = 'none';
+                document.body.appendChild(tempEl);
+                const bgColor = window.getComputedStyle(tempEl).backgroundColor;
+                document.body.removeChild(tempEl);
+
+                // CSS 클래스가 없거나 투명일 경우를 대비한 파스텔 기본 팔레트
+                const fallbackMap = {
+                    '기쁨': '#FFE082',
+                    '행복': '#FFB5A7',
+                    '평온': '#B8E0D2',
+                    '슬픔': '#A2D2FF',
+                    '화남': '#FF8FA3',
+                    '지침': '#CDB4DB'
+                };
+                if (!bgColor || bgColor === 'rgba(0, 0, 0, 0)' || bgColor === 'transparent') {
+                    return fallbackMap[emotionName] || '#D3E0EA';
+                }
+                return bgColor;
+            }
+
+            const matchedColors = chartLabels.map(label => getEmotionCssColor(label));
+
+            const ctx = chartCanvas.getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: '감정 빈도',
+                        data: chartCounts,
+                        backgroundColor: matchedColors,
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF',
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // AI 마음 결산 편지 생성 및 보관함 관리
+        const CSRF_TOKEN = "{{ csrf_token() }}";
+        let currentGeneratedReview = null;
+
+        function loadPeriodReview(rangeType, btnElement) {
+            const box = document.getElementById('reviewResultBox');
+            const saveBar = document.getElementById('reviewSaveBar');
+            const saveBtn = document.getElementById('saveLetterBtn');
+            const allBtns = document.querySelectorAll('.review-btn-group .review-btn');
+
+            allBtns.forEach(b => {
+                b.classList.remove('active');
+                b.disabled = true;
+            });
+            btnElement.classList.add('active');
+            saveBar.style.display = 'none';
+            currentGeneratedReview = null;
+
+            box.style.color = 'var(--primary)';
+            box.innerText = 'AI가 그동안의 일기를 정성껏 읽고 마음 편지를 쓰고 있어요... ✍️⏳';
+
+            fetch(`/api/period_review?range=${rangeType}`)
+                .then(res => res.json())
+                .then(data => {
+                    box.style.color = 'var(--text-main)';
+                    box.innerText = data.review;
+                    currentGeneratedReview = data;
+
+                    saveBtn.disabled = false;
+                    saveBtn.innerText = '📥 편지함에 저장하기';
+                    saveBar.style.display = 'flex';
+                })
+                .catch(() => {
+                    box.style.color = 'var(--danger)';
+                    box.innerText = '편지를 불러오는 중 잠시 문제가 발생했습니다. 다시 시도해 주세요.';
+                })
+                .finally(() => {
+                    allBtns.forEach(b => {
+                        b.disabled = false;
+                    });
+                });
+        }
+
+        function saveCurrentReview() {
+            if (!currentGeneratedReview) return;
+            const saveBtn = document.getElementById('saveLetterBtn');
+            saveBtn.disabled = true;
+            saveBtn.innerText = '저장 중...';
+
+            fetch('/api/period_review/save', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': CSRF_TOKEN
+                },
+                body: JSON.stringify(currentGeneratedReview)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) {
+                    alert(data.error || '저장에 실패했습니다.');
+                    saveBtn.disabled = false;
+                    saveBtn.innerText = '📥 편지함에 저장하기';
+                    return;
+                }
+
+                saveBtn.innerText = '✅ 편지함에 저장 완료';
+
+                const emptyMsg = document.getElementById('emptySavedMsg');
+                if (emptyMsg) emptyMsg.remove();
+
+                const listEl = document.getElementById('savedReviewsList');
+                const badgeText = data.range_type === 'monthly' ? '월간' : '주간';
+                const newItemHtml = `
+                    <details class="saved-letter-item" id="review-item-${data.review_id}" open
+                             style="background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 16px;">
+                        <summary style="cursor: pointer; font-weight: 700; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; list-style: none;">
+                            <span>
+                                <span style="background: var(--accent-light); color: var(--accent); padding: 2px 8px; border-radius: 8px; font-size: 0.8rem; margin-right: 6px;">
+                                    ${badgeText}
+                                </span>
+                                ${escapeHtml(data.period_label)} 마음 편지
+                                <span style="font-weight: 400; font-size: 0.85rem; color: var(--text-muted); margin-left: 6px;">
+                                    (${escapeHtml(data.created_at)} 저장 · 일기 ${data.diary_count}편 기반)
+                                </span>
+                            </span>
+                            <span style="font-size: 0.85rem; color: var(--primary);">펼쳐보기 ▾</span>
+                        </summary>
+                        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 0.95rem; color: var(--text-main);">
+                            <div style="white-space: pre-line; line-height: 1.8;">${escapeHtml(data.content)}</div>
+                            <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+                                <button type="button" data-review-id="${data.review_id}" onclick="deleteSavedReview(this.dataset.reviewId)"
+                                    style="display: inline-flex; align-items: center; gap: 4px; width: auto; background: none; border: 1px solid #e0a8a8; color: #c94a4a; border-radius: 8px; padding: 5px 10px; font-size: 0.82rem; line-height: 1.2; cursor: pointer;">
+                                    🗑️ 편지 삭제
+                                </button>
+                            </div>
+                        </div>
+                    </details>
+                `;
+                listEl.insertAdjacentHTML('afterbegin', newItemHtml);
+
+                const countEl = document.getElementById('savedReviewCount');
+                countEl.innerText = parseInt(countEl.innerText || '0', 10) + 1;
+            })
+            .catch(() => {
+                alert('저장 중 통신 오류가 발생했습니다.');
+                saveBtn.disabled = false;
+                saveBtn.innerText = '📥 편지함에 저장하기';
+            });
+        }
+
+        function deleteSavedReview(reviewId) {
+            if (!confirm('이 마음 편지를 편지함에서 삭제할까요?')) return;
+
+            fetch(`/api/period_review/delete/${reviewId}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': CSRF_TOKEN
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const item = document.getElementById(`review-item-${reviewId}`);
+                    if (item) item.remove();
+
+                    const countEl = document.getElementById('savedReviewCount');
+                    const nextCount = Math.max(0, parseInt(countEl.innerText || '1', 10) - 1);
+                    countEl.innerText = nextCount;
+
+                    if (nextCount === 0) {
+                        document.getElementById('savedReviewsList').innerHTML = `
+                            <div id="emptySavedMsg" style="text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 14px 0;">
+                                아직 저장된 편지가 없습니다. AI 마음 편지를 받은 뒤 저장해 보세요!
+                            </div>
+                        `;
+                    }
+                }
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+    
+    {% else %}
+    <div style="text-align: center; padding: 40px 0;">
+        <p style="font-size: 1.2rem; color: var(--text-sub); margin-bottom: 20px;">아직 작성된 감정 기록이 없습니다.</p>
+        <a href="{{ url_for('write') }}" class="btn" style="display: inline-block; width: auto; padding: 12px 30px;">첫 일기 쓰러 가기</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

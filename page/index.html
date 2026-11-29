@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* 다이어리 줄노트 스타일 상단 배너 */
+    .welcome-banner {
+        position: relative;
+        background-color: var(--accent-light);
+        /* 은은한 가로 줄노트 패턴 */
+        background-image: repeating-linear-gradient(
+            to bottom,
+            transparent 0px,
+            transparent 31px,
+            rgba(95, 115, 100, 0.14) 31px,
+            rgba(95, 115, 100, 0.14) 32px
+        );
+        background-position: 0 18px;
+        border-radius: 24px;
+        padding: 36px 48px 36px 64px;
+        margin: 10px auto 36px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+        border: 1px solid rgba(95, 115, 100, 0.12);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 32px;
+        overflow: hidden;
+    }
+
+    /* 다이어리 왼쪽 여백선(마진 라인) 포인트 */
+    .welcome-banner::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 34px;
+        width: 2px;
+        background-color: rgba(185, 125, 110, 0.25);
+    }
+
+    /* 왼쪽: 줄노트 위 안내 멘트 및 버튼 */
+    .banner-left {
+        flex: 1.4;
+        text-align: left;
+        z-index: 1;
+    }
+
+    .welcome-title {
+        font-size: 32px;
+        font-weight: 800;
+        color: var(--text-main);
+        margin: 0 0 14px;
+        line-height: 1.3;
+        letter-spacing: -0.02em;
+    }
+
+    .welcome-subtitle {
+        font-size: 18px;
+        color: var(--text-sub);
+        margin: 0 0 26px;
+        line-height: 1.6;
+    }
+
+    .write-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background-color: var(--accent);
+        color: white;
+        padding: 15px 32px;
+        border-radius: 30px;
+        font-size: 17px;
+        font-weight: bold;
+        text-decoration: none;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .write-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    /* 오른쪽: 오늘 날짜 표시 영역 */
+    .banner-right {
+        flex: 0.9;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: center;
+        text-align: right;
+        padding-left: 28px;
+        border-left: 1px dashed rgba(95, 115, 100, 0.25);
+        z-index: 1;
+    }
+
+    .today-label {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--accent);
+        background-color: rgba(255, 255, 255, 0.65);
+        padding: 4px 12px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+    }
+
+    .today-date-text {
+        font-size: 28px;
+        font-weight: 800;
+        color: var(--text-main);
+        letter-spacing: -0.02em;
+        margin: 0 0 4px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .today-day-text {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-sub);
+        margin: 0;
+    }
+
+    /* 하단 대시보드 영역 (기존 유지) */
+    .dashboard-container { display: flex; gap: 36px; align-items: flex-start; }
+    .calendar-section { flex: 1; background-color: var(--card-sub-bg); border-radius: 30px; padding: 30px; border: 1px solid var(--border-color); width: 100%; max-width: 350px; margin: 0 auto; }
+    .widget-header { display: flex; justify-content: center; align-items: center; gap: 20px; margin-bottom: 25px; }
+    .widget-nav-btn { text-decoration: none; color: var(--text-muted); font-weight: bold; font-size: 18px; padding: 5px; }
+    .widget-title { font-size: 18px; font-weight: bold; color: var(--text-main); background-color: #D3E0EA; padding: 5px 15px; border-radius: 15px; }
+    .widget-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 15px; text-align: center; }
+    .day-name { font-weight: bold; color: var(--text-muted); font-size: 14px; margin-bottom: 5px; }
+    .day-cell { position: relative; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--text-main); font-weight: bold; margin: 0 auto; width: 36px; height: 36px; }
+    .today-underline { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+    .recorded-day { font-size: 26px; cursor: pointer; background-color: transparent !important; transition: transform 0.15s ease; }
+    .recorded-day:hover { transform: scale(1.2); }
+    .recorded-link { text-decoration: none; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+
+    .feed-section { flex: 2; display: flex; flex-direction: column; gap: 20px; width: 100%; }
+    .action-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; }
+    .section-title { font-size: 22px; font-weight: 800; color: var(--text-main); margin: 0; }
+    .report-btn { padding: 10px 18px; background-color: var(--text-main); border-radius: 12px; text-decoration: none; color: white; font-weight: bold; font-size: 14px; }
+    
+    .diary-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; transition: transform 0.2s; }
+    .diary-card:hover { transform: translateY(-2px); }
+    .card-date { color: var(--text-muted); font-size: 14px; font-weight: 600; margin-bottom: 10px; display: block; }
+    .card-emotion { background: var(--card-sub-bg); padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: var(--text-main); }
+    .card-title { font-size: 18px; font-weight: bold; color: var(--text-main); margin-top: 10px; margin-bottom: 8px; }
+
+    .mini-count-badge {
+        position: absolute; top: -2px; right: -4px;
+        background: var(--accent); color: white;
+        font-size: 10px; font-weight: 800;
+        width: 16px; height: 16px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+    }
+
+    @media (max-width: 768px) {
+        .welcome-banner {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 28px 24px 28px 42px;
+            gap: 20px;
+        }
+        .welcome-banner::before {
+            left: 20px;
+        }
+        .banner-right {
+            width: 100%;
+            align-items: flex-start;
+            text-align: left;
+            padding-left: 0;
+            padding-top: 16px;
+            border-left: none;
+            border-top: 1px dashed rgba(95, 115, 100, 0.25);
+        }
+        .welcome-title { font-size: 23px; }
+        .today-date-text { font-size: 24px; }
+        .dashboard-container { flex-direction: column; gap: 30px; }
+        .calendar-section { max-width: 100%; padding: 20px; }
+    }
+</style>
+
+<div class="welcome-banner">
+    <div class="banner-left">
+        <h2 class="welcome-title">오늘의 일기를 작성해보세요</h2>
+        <p class="welcome-subtitle">
+            {% if session.get('nickname') %}
+                {{ session['nickname'] }}님, 오늘 하루는 어떠하셨나요?
+            {% else %}
+                오늘 하루는 어떠하셨나요?
+            {% endif %}
+        </p>
+        <a href="{{ url_for('write') }}" class="write-btn">✏️ 일기 쓰기</a>
+    </div>
+
+    <div class="banner-right">
+        <span class="today-label">TODAY'S LOG</span>
+        <div class="today-date-text" id="banner-today-date">2026. 11. 29</div>
+        <p class="today-day-text" id="banner-today-day">일요일 (Sun)</p>
+    </div>
+</div>
+
+<div class="dashboard-container">
+    <div class="calendar-section">
+        <div class="widget-header">
+            <a href="{{ url_for('index', year=prev_year, month=prev_month) }}" class="widget-nav-btn">&lt;</a>
+            <div class="widget-title">{{ month }}월</div>
+            <a href="{{ url_for('index', year=next_year, month=next_month) }}" class="widget-nav-btn">&gt;</a>
+        </div>
+        <div class="widget-grid">
+            <div class="day-name">S</div><div class="day-name">M</div><div class="day-name">T</div>
+            <div class="day-name">W</div><div class="day-name">T</div><div class="day-name">F</div><div class="day-name">S</div>
+            
+            {% for _ in range(first_weekday) %}<div></div>{% endfor %}
+
+            {% for day in range(1, last_day + 1) %}
+                {% if day in diary_dict %}
+                    {% set day_entries = diary_dict[day] %}
+                    {% set latest = day_entries[-1] %}
+                    <div class="day-cell recorded-day" title="{{ day_entries|length }}건의 기록: {{ latest['title'] }}">
+                        <a href="{{ url_for('detail', diary_id=latest['id']) }}" class="recorded-link">
+                            {{ latest['emoji'] }}
+                        </a>
+                        {% if day_entries|length > 1 %}
+                            <span class="mini-count-badge">{{ day_entries|length }}</span>
+                        {% endif %}
+                    </div>
+                {% else %}
+                     <div class="day-cell {% if day == today_day %}today-underline{% endif %}">{{ day }}</div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="feed-section">
+        <div class="action-header">
+            <h2 class="section-title">최근 작성한 일기</h2>
+            <a href="{{ url_for('report') }}" class="report-btn">📊 감정 & 활동 리포트</a>
+        </div>
+
+        {% for diary in recent_diaries %}
+            <a href="{{ url_for('detail', diary_id=diary[0]) }}" style="text-decoration: none; color: inherit; display: block;">
+                <div class="diary-card">
+                    <span class="card-date">
+                        {{ diary[1] }} 
+                        <span class="card-emotion">{{ diary[3] }} {{ diary[2] }}</span>
+                    </span>
+                    <div class="card-title">{{ diary[4] }}</div>
+                    <div style="color: var(--text-sub); font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                        {{ diary[5] }}
+                    </div>
+                </div>
+            </a>
+        {% else %}
+            <div class="diary-card" style="text-align: center; color: var(--text-muted); padding: 40px;">
+                작성된 일기가 없습니다. 일기를 등록해보세요.
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    (function() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const date = String(now.getDate()).padStart(2, '0');
+        const daysKo = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+        const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+        const dateEl = document.getElementById('banner-today-date');
+        const dayEl = document.getElementById('banner-today-day');
+        if (dateEl && dayEl) {
+            dateEl.textContent = `${year}. ${month}. ${date}`;
+            dayEl.textContent = `${daysKo[now.getDay()]} (${daysEn[now.getDay()]})`;
+        }
+    })();
+</script>
+{% endblock %}

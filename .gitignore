@@ -1,0 +1,21 @@
+# 환경 변수 및 로컬 DB
+.env
+*.db
+*.sqlite3
+
+# 가상환경 및 파이썬 캐시
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# 에디터 설정 (필요 시 선택)
+.vscode/
+
+# uploads 폴더 안의 사진은 모두 제외하되, .gitkeep만 허용하여 빈 폴더 유지
+static/uploads/*
+!static/uploads/.gitkeep
+
+# 보고서 / 내부 분석 문서
+docs/
+보고서/

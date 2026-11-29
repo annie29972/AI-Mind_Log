@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 마인드 다이어리</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><a href="{{ url_for('index') }}">🌿 AI 마인드 로그</a></h1>
+            <nav>
+                {% if session.get('user_id') %}
+                    <a href="{{ url_for('diary_list') }}" 
+                       class="{% if request.endpoint in ['diary_list', 'detail', 'edit'] %}active{% endif %}">일기장</a>
+                    <a href="{{ url_for('write') }}" 
+                       class="{% if request.endpoint == 'write' %}active{% endif %}">글쓰기</a>
+                    <a href="{{ url_for('statistics') }}" 
+                       class="{% if request.endpoint == 'statistics' %}active{% endif %}">감정 캘린더</a>
+                    <a href="{{ url_for('report') }}" 
+                       class="{% if request.endpoint == 'report' %}active{% endif %}">감정 분포</a>
+                    <a href="{{ url_for('settings') }}" 
+                       class="user-badge {% if request.endpoint == 'settings' %}active{% endif %}" 
+                       title="계정 및 데이터 설정">⚙️{{ session.nickname }}님</a>
+                    <a href="{{ url_for('logout') }}" class="logout-link">로그아웃</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" 
+                       class="{% if request.endpoint == 'login' %}active{% endif %}">로그인</a>
+                    <a href="{{ url_for('signup') }}" 
+                       class="{% if request.endpoint == 'signup' %}active{% endif %}">회원가입</a>
+                {% endif %}
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <div class="flash-box">
+              {% for message in messages %}<div>{{ message }}</div>{% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 720px; margin: 20px auto;">
+    <h2 style="color: var(--primary);">📝 일기 수정하기</h2>
+    
+    <form action="{{ url_for('edit', diary_id=diary.diary_id) }}" method="POST" enctype="multipart/form-data" 
+          onsubmit="document.getElementById('submitBtn').innerText = 'AI가 일기를 다시 분석 중입니다... ⏳'; document.getElementById('submitBtn').style.opacity = '0.7';">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+        <div class="form-group">
+            <label for="emoji">오늘의 기분 (이모지)</label>
+            <select id="emoji" name="emoji" required>
+                <option value="😊" {% if diary.emoji == '😊' %}selected{% endif %}>😊 기쁨</option>
+                <option value="🥰" {% if diary.emoji == '🥰' %}selected{% endif %}>🥰 행복</option>
+                <option value="😐" {% if diary.emoji == '😐' %}selected{% endif %}>😐 평온</option>
+                <option value="😢" {% if diary.emoji == '😢' %}selected{% endif %}>😢 슬픔</option>
+                <option value="😡" {% if diary.emoji == '😡' %}selected{% endif %}>😡 화남</option>
+                <option value="😴" {% if diary.emoji in ['😴', '😫'] %}selected{% endif %}>😴 지침</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="title">제목</label>
+            <input type="text" id="title" name="title" value="{{ diary.title }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="content">내용</label>
+            <textarea id="content" name="content" rows="6" required>{{ diary.content }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label>활동 태그 수정</label>
+            <div class="tag-container" id="tagContainer">
+                <button type="button" class="tag-btn" data-tag="팀플">🤝 팀플</button>
+                <button type="button" class="tag-btn" data-tag="개발/코딩">💻 개발/코딩</button>
+                <button type="button" class="tag-btn" data-tag="공부">📚 공부</button>
+                <button type="button" class="tag-btn" data-tag="휴식">🛌 휴식</button>
+                <button type="button" class="tag-btn" data-tag="운동">🏃 운동</button>
+                <button type="button" class="tag-btn" data-tag="약속">☕ 약속</button>
+            </div>
+            <input type="hidden" name="activity_tags" id="activityTagsInput" value="{{ diary.activity_tags or '' }}">
+        </div>
+
+        <div class="form-group">
+            <label for="image">사진 변경 (선택, 최대 10MB)</label>
+            {% if diary.image_path %}
+                <div style="background: var(--card-sub-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; margin-bottom: 10px;">
+                    <img src="{{ url_for('static', filename='uploads/' + diary.image_path) }}" 
+                        alt="첨부 이미지" 
+                        style="max-width: 100%; max-height: 220px; width: auto; height: auto; object-fit: contain; border-radius: 8px; display: block; margin-bottom: 10px;">                    <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: #d9534f; font-weight: 600; margin: 0;">
+                        <input type="checkbox" name="delete_image" value="1" id="deleteImageCheckbox"
+                               onchange="document.getElementById('image').disabled = this.checked;">
+                        🗑️ 현재 첨부된 사진 삭제하기
+                    </label>
+                </div>
+            {% endif %}
+            <input type="file" id="image" name="image" accept="image/png, image/jpeg, image/gif, image/webp">
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 24px;">
+            <a href="{{ url_for('detail', diary_id=diary.diary_id) }}" class="btn btn-secondary" style="flex: 1;">취소</a>
+            <button type="submit" id="submitBtn" class="btn" style="flex: 2;">수정 완료 및 AI 재분석</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const tagButtons = document.querySelectorAll('.tag-btn');
+        const activityTagsInput = document.getElementById('activityTagsInput');
+        let selectedTags = activityTagsInput.value ? activityTagsInput.value.split(',') : [];
+
+        tagButtons.forEach(button => {
+            const tagValue = button.getAttribute('data-tag');
+            if (selectedTags.includes(tagValue)) {
+                button.classList.add('active');
+            }
+
+            button.addEventListener('click', function() {
+                if (selectedTags.includes(tagValue)) {
+                    selectedTags = selectedTags.filter(t => t !== tagValue);
+                    this.classList.remove('active');
+                } else {
+                    selectedTags.push(tagValue);
+                    this.classList.add('active');
+                }
+                activityTagsInput.value = selectedTags.join(',');
+            });
+        });
+    });
+</script>
+{% endblock %}

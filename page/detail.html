@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .detail-grid { 
+        display: grid; 
+        gap: 30px; 
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); 
+    }
+    @media (max-width: 768px) { 
+        .detail-grid { grid-template-columns: 1fr; gap: 20px; } 
+    }
+</style>
+
+<div class="card">
+    <div class="detail-grid">
+        <!-- 좌측: 일기 내용 영역 -->
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid var(--text-main); padding-bottom: 12px; margin-bottom: 20px;">
+                <span style="font-size: 1.1rem; color: var(--text-sub); font-weight: 500;">{{ diary.entry_date }}</span>
+                <span style="font-size: 2.2rem; line-height: 1;">{{ diary.emoji }}</span>
+            </div>
+            
+            <h2 style="font-size: 1.5rem; margin-bottom: 20px;">{{ diary.title }}</h2>
+
+            {% if diary.activity_tags %}
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px;">
+                {% for tag in diary.activity_tags.split(',') %}
+                    {% if tag.strip() %}
+                        <span class="pill-badge">#{{ tag.strip() }}</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- 사진 렌더링 및 AI 이미지 분석 태그 -->
+            {% if diary.image_path %}
+                {% set image_url = 'uploads/' + diary.image_path %}
+                <div style="text-align: center; margin-bottom: 24px; background-color: var(--bg-color); border-radius: 12px; padding: 12px; border: 1px solid var(--border-color);">
+                    <img src="{{ url_for('static', filename=image_url) }}" alt="일기 사진" style="max-width: 100%; max-height: 400px; object-fit: contain; border-radius: 8px;">
+                    {% if diary.ai_image_tags %}
+                        <div style="margin-top: 10px; font-size: 0.88rem; color: var(--text-sub);">
+                            📷 AI 사진 태그: <strong>{{ diary.ai_image_tags }}</strong>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+            
+            <div style="white-space: pre-wrap; font-size: 1.05rem; line-height: 1.9; margin-bottom: 20px;">{{ diary.content }}</div>
+        </div>
+
+        <!-- 우측: AI 분석 & 맞춤 힐링 추천 영역 -->
+        <div style="display: flex; flex-direction: column;">
+            <div style="background-color: var(--bg-color); padding: 24px; border-radius: 16px; border: 1px solid var(--border-color); flex-grow: 1;">
+                <h4 style="margin-top: 0; margin-bottom: 20px; color: var(--primary); font-size: 1.15rem;">
+                    📊 AI 일기 분석
+                </h4>
+                
+                <div style="margin-bottom: 16px;">
+                    <span style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.95rem;">분석된 감정</span>
+                    <span style="display: inline-block; background-color: #FFF; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border-color); font-weight: 600; font-size: 0.95rem;">
+                        {{ diary.ai_emotion }}
+                    </span>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <span style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.95rem;">내용 요약</span>
+                    <span style="color: var(--text-sub); line-height: 1.6; display: block; font-size: 0.98rem;">{{ diary.ai_summary }}</span>
+                </div>
+                
+                <div style="background: #FFFFFF; padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-top: 10px;">
+                    <div style="margin-bottom: 10px;">
+                        <span class="pill-badge">💡 AI 피드백</span>
+                    </div>
+                    <p style="line-height: 1.7; font-size: 0.98rem; font-weight: 500; margin: 0; word-break: keep-all;">
+                        {{ diary.ai_feedback }}
+                    </p>
+                </div>
+
+                {% if diary.empathy_message or diary.healing_action %}
+                <div style="background: #FFFFFF; padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-top: 16px;">
+                    <span class="pill-badge" style="margin-bottom: 12px;">🌱 AI 맞춤 힐링 처방</span>
+                    
+                    {% if diary.empathy_message %}
+                    <div style="margin-bottom: 12px;">
+                        <strong style="display: block; font-size: 0.9rem; color: var(--primary); margin-bottom: 4px;">💌 공감 편지</strong>
+                        <p style="margin: 0; font-size: 0.95rem; line-height: 1.6; word-break: keep-all;">
+                            {{ diary.empathy_message }}
+                        </p>
+                    </div>
+                    {% endif %}
+
+                    {% if diary.healing_action %}
+                    <div>
+                        <strong style="display: block; font-size: 0.9rem; color: var(--primary); margin-bottom: 4px;">🌿 추천 행동</strong>
+                        <p style="margin: 0; font-size: 0.95rem; line-height: 1.6; word-break: keep-all;">
+                            {{ diary.healing_action }}
+                        </p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 하단 버튼 영역 -->
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary" style="flex: 1;">목록</a>
+                <a href="{{ url_for('edit', diary_id=diary.diary_id) }}" class="btn" style="flex: 1;">수정</a>
+                
+                <form action="{{ url_for('delete', diary_id=diary.diary_id) }}" method="POST" style="margin: 0; flex: 1;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger" onclick="return confirm('이 일기를 정말 삭제하시겠습니까?');">삭제</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
