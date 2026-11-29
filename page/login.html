@@ -132,7 +132,10 @@
                 <input type="password" name="password" class="form-control" placeholder="비밀번호를 입력하세요" required>
             </div>
             <button type="submit" class="btn" style="width: 100%; margin-top: 8px;">로그인</button>
-        </form>
+            </form>
+        <div style="text-align: center; margin-top: 14px; font-size: 0.9rem; color: #6e6961;">
+            <span>아직 계정이 없으신가요?</span>
+            <a href="{{ url_for('signup') }}" style="margin-left: 6px; font-weight: 600; color: #2f2c28; text-decoration: underline;">회원가입</a>
+        </div>
     </div>
-</div>
 {% endblock %}
