@@ -35,9 +35,9 @@
             
             <!-- 사진 렌더링 및 AI 이미지 분석 태그 -->
             {% if diary.image_path %}
-                {% set image_url = 'uploads/' + diary.image_path %}
+                {% set img_src = diary.image_path if diary.image_path.startswith('http') else url_for('static', filename='uploads/' + diary.image_path) %}
                 <div style="text-align: center; margin-bottom: 24px; background-color: var(--bg-color); border-radius: 12px; padding: 12px; border: 1px solid var(--border-color);">
-                    <img src="{{ url_for('static', filename=image_url) }}" alt="일기 사진" style="max-width: 100%; max-height: 400px; object-fit: contain; border-radius: 8px;">
+                    <img src="{{ img_src }}" alt="일기 사진" style="max-width: 100%; max-height: 400px; object-fit: contain; border-radius: 8px;">
                     {% if diary.ai_image_tags %}
                         <div style="margin-top: 10px; font-size: 0.88rem; color: var(--text-sub);">
                             📷 AI 사진 태그: <strong>{{ diary.ai_image_tags }}</strong>

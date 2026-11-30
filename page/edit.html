@@ -46,10 +46,12 @@
         <div class="form-group">
             <label for="image">사진 변경 (선택, 최대 10MB)</label>
             {% if diary.image_path %}
+                {% set img_src = diary.image_path if diary.image_path.startswith('http') else url_for('static', filename='uploads/' + diary.image_path) %}
                 <div style="background: var(--card-sub-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; margin-bottom: 10px;">
-                    <img src="{{ url_for('static', filename='uploads/' + diary.image_path) }}" 
+                    <img src="{{ img_src }}" 
                         alt="첨부 이미지" 
-                        style="max-width: 100%; max-height: 220px; width: auto; height: auto; object-fit: contain; border-radius: 8px; display: block; margin-bottom: 10px;">                    <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: #d9534f; font-weight: 600; margin: 0;">
+                        style="max-width: 100%; max-height: 220px; width: auto; height: auto; object-fit: contain; border-radius: 8px; display: block; margin-bottom: 10px;">
+                    <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: #d9534f; font-weight: 600; margin: 0;">
                         <input type="checkbox" name="delete_image" value="1" id="deleteImageCheckbox"
                                onchange="document.getElementById('image').disabled = this.checked;">
                         🗑️ 현재 첨부된 사진 삭제하기

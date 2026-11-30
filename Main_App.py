@@ -2,7 +2,10 @@ import os
 import re
 import json
 import secrets
-import sqlite3
+#import sqlite3
+import uuid
+import psycopg2
+from supabase import create_client, Client
 import calendar
 from collections import defaultdict, Counter
 from datetime import datetime, timedelta
@@ -69,7 +72,7 @@ def init_review_table():
     try:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS period_reviews (
-                review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                review_id SERIAL PRIMARY KEY,
                 user_id INTEGER NOT NULL,
                 range_type TEXT NOT NULL,
                 period_label TEXT NOT NULL,
@@ -88,12 +91,24 @@ init_review_table()
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
+SUPABASE_BUCKET = "diary-images"
+_supabase_client = None
+
+def get_supabase() -> Client:
+    global _supabase_client
+    if _supabase_client is None:
+        url = os.getenv("SUPABASE_URL")
+        key = os.getenv("SUPABASE_KEY")
+        if not url or not key:
+            raise RuntimeError("SUPABASE_URL 또는 SUPABASE_KEY 환경 변수가 설정되지 않았습니다.")
+        _supabase_client = create_client(url, key)
+    return _supabase_client
+
 def validate_and_save_image(file_storage):
     """
-    [이미지 확장자 + 실제 이미지 바이너리 구조 검증 및 저장 유틸리티]
-    1. 확장자 화이트리스트 검사
-    2. Pillow(Image.verify)로 위장 악성 파일 차단 후 스트림 포인터(seek(0)) 복원
-    3. 타임스탬프 + secure_filename으로 저장 후 파일명 반환
+    1. 확장자 + Pillow 바이너리 검증
+    2. 로컬 임시 폴더에 저장 후 AI 이미지 분석용 경로 확보
+    3. Supabase Storage('diary-images')에 업로드하고 영구 공개 URL 반환
     """
     if not allowed_file(file_storage.filename):
         raise ValueError("허용되지 않는 파일 형식입니다. (png, jpg, jpeg, gif, webp만 가능)")
@@ -101,32 +116,52 @@ def validate_and_save_image(file_storage):
     if HAS_PIL:
         try:
             img = Image.open(file_storage.stream)
-            img.verify()  # 파일 헤더 및 이미지 구조 무결성 검증
+            img.verify()
         except Exception:
             raise ValueError("손상되었거나 올바른 이미지 파일이 아닙니다.")
         finally:
-            # verify() 호출 후 끝으로 이동한 파일 스트림 포인터를 반드시 처음으로 되돌림
             file_storage.stream.seek(0)
 
-    filename = f"{datetime.now().strftime('%Y%m%d%H%M%S')}_{secure_filename(file_storage.filename)}"
-    save_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+    ext = file_storage.filename.rsplit(".", 1)[1].lower()
+    unique_name = f"{datetime.now().strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:8]}_{secure_filename(file_storage.filename)}"
+    temp_path = os.path.join(app.config["UPLOAD_FOLDER"], unique_name)
+
     try:
-        file_storage.save(save_path)
-    except OSError as e:
-        raise RuntimeError(f"이미지 파일 저장 중 서버 오류가 발생했습니다: {e}")
+        file_storage.save(temp_path)
+        with open(temp_path, "rb") as f:
+            file_bytes = f.read()
 
-    return filename, save_path
+        sb = get_supabase()
+        sb.storage.from_(SUPABASE_BUCKET).upload(
+            path=unique_name,
+            file=file_bytes,
+            file_options={"content-type": file_storage.content_type or f"image/{ext}"}
+        )
+        public_url = sb.storage.from_(SUPABASE_BUCKET).get_public_url(unique_name)
+    except Exception as e:
+        raise RuntimeError(f"클라우드 이미지 업로드 중 오류가 발생했습니다: {e}")
 
-def remove_uploaded_file(filename):
-    """업로드 폴더 내 이미지 파일 안전 삭제"""
-    if not filename:
+    # 반환값: (DB에 저장될 영구 URL, AI 분석용 임시 로컬 경로)
+    return public_url, temp_path
+
+def remove_uploaded_file(image_path_or_url):
+    """Supabase Storage 및 임시 로컬 폴더의 이미지 파일 안전 삭제"""
+    if not image_path_or_url:
         return
-    file_path = os.path.join(app.config["UPLOAD_FOLDER"], os.path.basename(filename))
-    if os.path.exists(file_path):
+    # URL이든 파일명이든 맨 뒤 파일명만 추출
+    filename = image_path_or_url.split("?")[0].rstrip("/").split("/")[-1]
+    try:
+        sb = get_supabase()
+        sb.storage.from_(SUPABASE_BUCKET).remove([filename])
+    except Exception as e:
+        app.logger.warning(f"⚠️ Supabase 스토리지 파일 삭제 실패 ({filename}): {e}")
+
+    local_path = os.path.join(app.config["UPLOAD_FOLDER"], os.path.basename(filename))
+    if os.path.exists(local_path):
         try:
-            os.remove(file_path)
-        except OSError as e:
-            app.logger.warning(f"⚠️ 파일 삭제 실패 ({file_path}): {e}")
+            os.remove(local_path)
+        except OSError:
+            pass
 
 # CSRF 토큰 생성 및 전역 템플릿 등록
 def generate_csrf_token():
@@ -178,7 +213,7 @@ def signup():
             conn.commit()
             flash("회원가입이 완료되었습니다. 로그인해 주세요!")
             return redirect(url_for("login"))
-        except sqlite3.IntegrityError:
+        except psycopg2.IntegrityError:
             flash("이미 사용 중인 아이디입니다.")
             return redirect(url_for("signup"))
         except Exception as e:

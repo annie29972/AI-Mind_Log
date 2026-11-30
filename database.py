@@ -1,18 +1,83 @@
 import os
-import sqlite3
+import psycopg2
+from psycopg2.extras import DictCursor
+from dotenv import load_dotenv
 
-# 실행 위치(작업 디렉터리)가 바뀌어도 항상 프로젝트 루트의 diary.db를 가리키도록 절대 경로 고정
-BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-DB_NAME = os.path.join(BASE_DIR, "diary.db")
+load_dotenv()
+
+class PostgresCursorWrapper:
+    """SQLite 커서와 동일하게 '?' 플레이스홀더 및 lastrowid를 지원하는 래퍼"""
+    def __init__(self, cursor):
+        self.cursor = cursor
+        self.lastrowid = None
+
+    def execute(self, query, params=()):
+        # SQLite의 '?' 플레이스홀더를 PostgreSQL의 '%s'로 변환
+        pg_query = query.replace("?", "%s")
+
+        # INSERT 문인 경우 lastrowid 지원을 위해 RETURNING 절 자동 추가
+        stripped = pg_query.strip().rstrip(";")
+        upper_q = stripped.upper()
+        is_insert = upper_q.startswith("INSERT INTO") and "RETURNING" not in upper_q
+
+        if is_insert:
+            if "INTO USERS" in upper_q:
+                pg_query = stripped + " RETURNING user_id;"
+            elif "INTO DIARIES" in upper_q:
+                pg_query = stripped + " RETURNING diary_id;"
+            elif "INTO PERIOD_REVIEWS" in upper_q:
+                pg_query = stripped + " RETURNING review_id;"
+
+        self.cursor.execute(pg_query, params)
+
+        if is_insert:
+            row = self.cursor.fetchone()
+            if row:
+                self.lastrowid = row[0]
+
+        return self
+
+    def fetchone(self):
+        return self.cursor.fetchone()
+
+    def fetchall(self):
+        return self.cursor.fetchall()
+
+    def __iter__(self):
+        return iter(self.cursor)
+
+
+class PostgresConnectionWrapper:
+    """sqlite3.Connection과 동일한 인터페이스(conn.execute, conn.cursor) 제공"""
+    def __init__(self, conn):
+        self.conn = conn
+
+    def cursor(self):
+        # DictCursor는 row['컬럼명']과 row[0] 인덱스 접근을 모두 지원함
+        return PostgresCursorWrapper(self.conn.cursor(cursor_factory=DictCursor))
+
+    def execute(self, query, params=()):
+        cur = self.cursor()
+        return cur.execute(query, params)
+
+    def commit(self):
+        self.conn.commit()
+
+    def close(self):
+        self.conn.close()
+
 
 def get_db_connection():
-    """SQLite DB 연결 객체를 생성하고, 컬럼명으로 접근 가능하도록 Row 팩토리를 설정합니다."""
-    conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row
-    return conn
+    """Supabase PostgreSQL 연결 객체를 반환합니다."""
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        raise RuntimeError("DATABASE_URL 환경 변수가 설정되지 않았습니다.")
+    conn = psycopg2.connect(db_url)
+    return PostgresConnectionWrapper(conn)
+
 
 def init_db():
-    """기본 테이블(users, diaries) 생성 및 PRAGMA 기반 안전 스키마 마이그레이션을 수행합니다."""
+    """Supabase PostgreSQL 기본 테이블(users, diaries) 생성"""
     conn = get_db_connection()
     try:
         cursor = conn.cursor()
@@ -20,7 +85,7 @@ def init_db():
         # 1. 사용자 계정(users) 테이블 생성
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS users (
-                user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id SERIAL PRIMARY KEY,
                 username TEXT UNIQUE NOT NULL,
                 password TEXT NOT NULL,
                 nickname TEXT NOT NULL,
@@ -28,12 +93,12 @@ def init_db():
             );
         """)
 
-        # 2. 일기 및 AI 분석 데이터(diaries) 테이블 생성 (하루 다중 일기 허용)
+        # 2. 일기 및 AI 분석 데이터(diaries) 테이블 생성
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS diaries (
-                diary_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                entry_date DATE NOT NULL,
+                diary_id SERIAL PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                entry_date TEXT NOT NULL,
                 emoji TEXT NOT NULL,
                 title TEXT NOT NULL,
                 content TEXT NOT NULL,
@@ -45,66 +110,15 @@ def init_db():
                 empathy_message TEXT,
                 healing_action TEXT,
                 activity_tags TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users (user_id)
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         """)
-
-        # 3. PRAGMA table_info로 기존 컬럼 목록을 먼저 조회한 뒤 누락된 컬럼만 안전하게 추가
-        existing_cols = {
-            col[1] for col in cursor.execute("PRAGMA table_info(diaries)").fetchall()
-        }
-        for col_name in ("empathy_message", "healing_action", "activity_tags", "created_at"):
-            if col_name not in existing_cols:
-                cursor.execute(f"ALTER TABLE diaries ADD COLUMN {col_name} TEXT;")
-
-        # 4. 과거 버전의 '하루 1개 일기(UNIQUE)' 제약 조건이 남아있는 경우 무중단 마이그레이션
-        table_sql_row = cursor.execute(
-            "SELECT sql FROM sqlite_master WHERE type='table' AND name='diaries'"
-        ).fetchone()
-        index_list = cursor.execute("PRAGMA index_list('diaries')").fetchall()
-        has_unique_index = any(idx["unique"] == 1 for idx in index_list)
-
-        if (table_sql_row and "UNIQUE" in (table_sql_row["sql"] or "").upper()) or has_unique_index:
-            cursor.execute("ALTER TABLE diaries RENAME TO diaries_old;")
-            cursor.execute("""
-                CREATE TABLE diaries (
-                    diary_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id INTEGER NOT NULL,
-                    entry_date DATE NOT NULL,
-                    emoji TEXT NOT NULL,
-                    title TEXT NOT NULL,
-                    content TEXT NOT NULL,
-                    image_path TEXT,
-                    ai_emotion TEXT,
-                    ai_summary TEXT,
-                    ai_feedback TEXT,
-                    ai_image_tags TEXT,
-                    empathy_message TEXT,
-                    healing_action TEXT,
-                    activity_tags TEXT,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    FOREIGN KEY (user_id) REFERENCES users (user_id)
-                );
-            """)
-            cursor.execute("""
-                INSERT INTO diaries (
-                    diary_id, user_id, entry_date, emoji, title, content, image_path,
-                    ai_emotion, ai_summary, ai_feedback, ai_image_tags,
-                    empathy_message, healing_action, activity_tags, created_at
-                )
-                SELECT
-                    diary_id, user_id, entry_date, emoji, title, content, image_path,
-                    ai_emotion, ai_summary, ai_feedback, ai_image_tags,
-                    empathy_message, healing_action, activity_tags, created_at
-                FROM diaries_old;
-            """)
-            cursor.execute("DROP TABLE diaries_old;")
 
         conn.commit()
     finally:
         conn.close()
 
+
 if __name__ == "__main__":
     init_db()
-    print("데이터베이스 및 테이블이 성공적으로 초기화되었습니다.")
+    print("Supabase PostgreSQL 테이블이 성공적으로 초기화되었습니다.")
